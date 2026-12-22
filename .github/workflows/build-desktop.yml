@@ -1,0 +1,45 @@
+name: Build Desktop App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout game files
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Create Electron wrapper
+        run: |
+          npm init -y
+          npm install --save-dev electron electron-packager
+          @'
+          const { app, BrowserWindow } = require('electron');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1024,
+              height: 768,
+              autoHideMenuBar: true
+            });
+            win.loadFile('index.html');
+          });
+          app.on('window-all-closed', () => app.quit());
+          '@ | Out-File -FilePath main.js -Encoding utf8
+
+      - name: Package Windows App
+        run: npx electron-packager . "MyGame" --platform=win32 --arch=x64 --out=dist --ignore=".github"
+
+      - name: Upload Windows App
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyGame-Windows
+          path: dist/MyGame-win32-x64
