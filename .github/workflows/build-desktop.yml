@@ -21,6 +21,7 @@ jobs:
       - name: Create Electron wrapper
         run: |
           npm init -y
+          npm pkg set main="main.js"
           npm install --save-dev electron electron-packager
           @'
           const { app, BrowserWindow } = require('electron');
@@ -36,10 +37,10 @@ jobs:
           '@ | Out-File -FilePath main.js -Encoding utf8
 
       - name: Package Windows App
-        run: npx electron-packager . "MyGame" --platform=win32 --arch=x64 --out=dist --ignore=".github"
+        run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --ignore=".github"
 
       - name: Upload Windows App
         uses: actions/upload-artifact@v4
         with:
-          name: MyGame-Windows
-          path: dist/MyGame-win32-x64
+          name: OreBoundMiningTycoon-Windows
+          path: dist/OreBoundMiningTycoon-win32-x64
