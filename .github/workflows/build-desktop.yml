@@ -31,7 +31,7 @@ jobs:
               height: 768,
               autoHideMenuBar: true
             });
-            win.loadFile('index.html');
+            win.loadFile('Orebound_ Mining Tycoon (5).html');
           });
           app.on('window-all-closed', () => app.quit());
           '@ | Out-File -FilePath main.js -Encoding utf8
