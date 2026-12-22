@@ -18,16 +18,22 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Fix local file paths in HTML
+      - name: Prepare HTML and Electron wrapper
+        shell: pwsh
         run: |
-          node -e "const fs = require('fs'); const f = 'Orebound_ Mining Tycoon (5).html'; let c = fs.readFileSync(f, 'utf8'); c = c.replace(/file:\/\/\/C:\/[^\"'\s>]+\//gi, ''); fs.writeFileSync(f, c);"
+          $htmlFile = Get-ChildItem -Recurse -Filter "*.html" | Select-Object -First 1
+          if (-not $htmlFile) { throw "No HTML file found!" }
+          $relPath = $htmlFile.FullName.Substring((Get-Location).Path.Length + 1).Replace('\', '/')
+          
+          $content = Get-Content $htmlFile.FullName -Raw
+          $content = [regex]::Replace($content, 'file:///C:/[^"''\s>]+/', '', 'IgnoreCase')
+          Set-Content -Path $htmlFile.FullName -Value $content -Encoding utf8
 
-      - name: Create Electron wrapper
-        run: |
           npm init -y
           npm pkg set main="main.js"
           npm install --save-dev electron electron-packager
-          @'
+
+          $mainJs = @"
           const { app, BrowserWindow } = require('electron');
           app.whenReady().then(() => {
             const win = new BrowserWindow({
@@ -38,10 +44,17 @@ jobs:
                 webSecurity: false
               }
             });
-            win.loadFile('Orebound_ Mining Tycoon (5).html');
+            win.loadFile('$relPath');
           });
           app.on('window-all-closed', () => app.quit());
-          '@ | Out-File -FilePath main.js -Encoding utf8
+          "@
+          Set-Content -Path "main.js" -Value $mainJs -Encoding utf8
 
       - name: Package Windows App
         run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --ignore=".github"
+
+      - name: Upload Windows App
+        uses: actions/upload-artifact@v4
+        with:
+          name: OreBoundMiningTycoon-Windows
+          path: dist/OreBoundMiningTycoon-win32-x64
