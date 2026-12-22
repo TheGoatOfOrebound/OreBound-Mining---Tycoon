@@ -39,6 +39,7 @@ jobs:
             const win = new BrowserWindow({
               width: 1024,
               height: 768,
+              icon: 'icon.ico',
               autoHideMenuBar: true,
               webPreferences: {
                 webSecurity: false
@@ -51,7 +52,7 @@ jobs:
           Set-Content -Path "main.js" -Value $mainJs -Encoding utf8
 
       - name: Package Windows App
-        run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --ignore=".github"
+        run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --icon=icon.ico --ignore=".github"
 
       - name: Upload Windows App
         uses: actions/upload-artifact@v4
