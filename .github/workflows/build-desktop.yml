@@ -20,10 +20,7 @@ jobs:
 
       - name: Fix local file paths in HTML
         run: |
-          $file = "Orebound_ Mining Tycoon (5).html"
-          $content = Get-Content $file -Raw
-          $content = $content -replace 'file:///C:/[^"''\s>]+/', ''
-          $content | Set-Content $file -Encoding utf8
+          node -e "const fs = require('fs'); const f = 'Orebound_ Mining Tycoon (5).html'; let c = fs.readFileSync(f, 'utf8'); c = c.replace(/file:\/\/\/C:\/[^\"'\s>]+\//gi, ''); fs.writeFileSync(f, c);"
 
       - name: Create Electron wrapper
         run: |
@@ -48,9 +45,3 @@ jobs:
 
       - name: Package Windows App
         run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --ignore=".github"
-
-      - name: Upload Windows App
-        uses: actions/upload-artifact@v4
-        with:
-          name: OreBoundMiningTycoon-Windows
-          path: dist/OreBoundMiningTycoon-win32-x64
