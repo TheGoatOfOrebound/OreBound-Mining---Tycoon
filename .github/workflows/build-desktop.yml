@@ -24,22 +24,28 @@ jobs:
           $htmlFile = Get-ChildItem -Recurse -Filter "*.html" | Select-Object -First 1
           if (-not $htmlFile) { throw "No HTML file found!" }
           $relPath = $htmlFile.FullName.Substring((Get-Location).Path.Length + 1).Replace('\', '/')
-          
-          $content = Get-Content $htmlFile.FullName -Raw
-          $content = [regex]::Replace($content, 'file:///C:/[^"''\s>]+/', '', 'IgnoreCase')
-          Set-Content -Path $htmlFile.FullName -Value $content -Encoding utf8
+
+          @'
+          const fs = require('fs');
+          const filePath = process.argv[2];
+          let content = fs.readFileSync(filePath, 'utf8');
+          content = content.replace(/file:\/\/\/C:\/[^"'\s>]+\//gi, '');
+          fs.writeFileSync(filePath, content, 'utf8');
+          '@ | Out-File -FilePath clean.js -Encoding utf8
+
+          node clean.js "$relPath"
+          Remove-Item clean.js
 
           npm init -y
           npm pkg set main="main.js"
           npm install --save-dev electron electron-packager
 
-          $mainJs = @"
+          @"
           const { app, BrowserWindow } = require('electron');
           app.whenReady().then(() => {
             const win = new BrowserWindow({
               width: 1024,
               height: 768,
-              icon: 'icon.ico',
               autoHideMenuBar: true,
               webPreferences: {
                 webSecurity: false
@@ -48,14 +54,14 @@ jobs:
             win.loadFile('$relPath');
           });
           app.on('window-all-closed', () => app.quit());
-          "@
-          Set-Content -Path "main.js" -Value $mainJs -Encoding utf8
+          "@ | Out-File -FilePath main.js -Encoding utf8
 
       - name: Package Windows App
-        run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --icon=icon.ico --ignore=".github"
+        run: npx electron-packager . "OreBoundMiningTycoon" --platform=win32 --arch=x64 --out=dist --ignore=".github"
 
       - name: Upload Windows App
         uses: actions/upload-artifact@v4
         with:
           name: OreBoundMiningTycoon-Windows
           path: dist/OreBoundMiningTycoon-win32-x64
+
